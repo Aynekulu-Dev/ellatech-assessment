@@ -1,0 +1,28 @@
+# Python / FastAPI / Django
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+*.db              
+
+# Node / React / Vite
+node_modules/
+dist/
+dist-ssr
+*.local
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDEs and Editors
+.vscode/
+.idea/
+
+# OS
+.DS_Store
