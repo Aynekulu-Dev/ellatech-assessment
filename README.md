@@ -26,75 +26,31 @@ The application is structured as a decoupled monorepo with dedicated directories
 ellatech-assessment/
 ├── backend/
 │   ├── database.py         # SQLAlchemy engine setup & session dependency injection
-│   ├── main.py             # FastAPI entry point, routing, & database transactions
-│   ├── models.py           # Database tables (Users, Products, TransactionLedger)
-│   ├── schemas.py          # Pydantic schemas & custom field validators
-│   ├── requirements.txt    # Backend Python package dependencies
-│   ├── inventory.db        # Local SQLite database (git-ignored)
-│   └── venv/               # Python virtual environment (git-ignored)
+│   ├── main.py              # FastAPI entry point, routing, & database transactions
+│   ├── models.py             # Database tables (Users, Products, TransactionLedger)
+│   ├── schemas.py            # Pydantic schemas & custom field validators
+│   ├── requirements.txt      # Backend Python package dependencies
+│   ├── inventory.db          # Local SQLite database (git-ignored)
+│   └── venv/                 # Python virtual environment (git-ignored)
 ├── frontend/
 │   ├── src/
-│   │   ├── api.js          # API service layer wrapping Fetch requests
-│   │   ├── App.jsx         # Primary UI state, form actions, and dashboard view
-│   │   ├── index.css       # Tailwind directives and customized styling
-│   │   └── main.jsx        # App mounting point with React StrictMode
-│   ├── tailwind.config.js  # Tailwind utility configuration
-│   ├── vite.config.js      # Vite compilation configurations
-│   ├── package.json        # NPM dependencies configuration and script runners
-│   └── eslint.config.js    # Linting rules for code consistency
-├── .gitignore              # Main repository gitignore
-└── README.md               # System setup & architecture notes (This file)
-
-# Ellatech Inventory Management System (Full-Stack Assessment)
-
-A high-performance, responsive, and robust full-stack inventory management system built for the Ellatech Fullstack Developer Internship Assessment. The application features a fully-validated registration pipeline for users and products, real-time stock management with concurrency guards, and a paginated historical transaction ledger.
+│   │   ├── api.js            # API service layer wrapping Fetch requests
+│   │   ├── App.jsx           # Primary UI state, form actions, and dashboard view
+│   │   ├── index.css         # Tailwind directives and customized styling
+│   │   └── main.jsx          # App mounting point with React StrictMode
+│   ├── tailwind.config.js    # Tailwind utility configuration
+│   ├── vite.config.js        # Vite compilation configurations
+│   ├── package.json          # NPM dependencies configuration and script runners
+│   └── eslint.config.js      # Linting rules for code consistency
+├── .gitignore                 # Main repository gitignore
+└── README.md                  # System setup & architecture notes (this file)
+```
 
 ---
 
-## 🏗️ System Architecture & Tech Stack
+## 📝 Architecture & Design Notes
 
-The application is structured as a decoupled monorepo with dedicated directories for the backend services and the frontend client interface.
-
-### 💻 Backend (Python & FastAPI)
-* **Framework:** **FastAPI** — High-performance web framework for building modern APIs.
-* **Database & ORM:** **SQLite** with **SQLAlchemy 2.x** — Utilizes relational database structures to maintain absolute integrity.
-* **Data Validation:** **Pydantic V2** — Leverages strict, type-safe schema definitions for incoming payload verification.
-
-### 🎨 Frontend (React, Vite & Tailwind CSS)
-* **Build Tool:** **Vite** — Optimized development tooling for fast-paced Hot Module Replacement (HMR).
-* **UI Framework:** **React 18** — Declarative, component-based user interface design.
-* **Styling Engine:** **Tailwind CSS v3** — Utility-first styling for a clean, modern, and adaptive dashboard.
-
----
-
-## 📁 Project Directory Tree
-
-```text
-ellatech-assessment/
-├── backend/
-│   ├── database.py         # SQLAlchemy engine setup & session dependency injection
-│   ├── main.py             # FastAPI entry point, routing, & database transactions
-│   ├── models.py           # Database tables (Users, Products, TransactionLedger)
-│   ├── schemas.py          # Pydantic schemas & custom field validators
-│   ├── requirements.txt    # Backend Python package dependencies
-│   ├── inventory.db        # Local SQLite database (git-ignored)
-│   └── venv/               # Python virtual environment (git-ignored)
-├── frontend/
-│   ├── src/
-│   │   ├── api.js          # API service layer wrapping Fetch requests
-│   │   ├── App.jsx         # Primary UI state, form actions, and dashboard view
-│   │   ├── index.css       # Tailwind directives and customized styling
-│   │   └── main.jsx        # App mounting point with React StrictMode
-│   ├── tailwind.config.js  # Tailwind utility configuration
-│   ├── vite.config.js      # Vite compilation configurations
-│   ├── package.json        # NPM dependencies configuration and script runners
-│   └── eslint.config.js    # Linting rules for code consistency
-├── .gitignore              # Main repository gitignore
-└── README.md               # System setup & architecture notes (This file)
-
-# 📝 Architecture & Design Notes
-
-## 1. Database Schema Design
+### 1. Database Schema Design
 
 The application employs a relational Entity-Relationship model with three primary tables: `users`, `products`, and `transaction_ledger`.
 
@@ -118,7 +74,7 @@ The application employs a relational Entity-Relationship model with three primar
 
 **Indexing for Query Optimization:** High-frequency lookups are optimized by placing indexes on `users.email` and `products.sku`. This guarantees O(1) query time complexity when enforcing unique registration constraints.
 
-## 2. API Design & Concurrency
+### 2. API Design & Concurrency
 
 The RESTful API is designed with structured endpoints that enforce strict separation of concerns, reliable state updates, and standard HTTP response codes:
 
@@ -130,7 +86,7 @@ The RESTful API is designed with structured endpoints that enforce strict separa
 | `POST` | `/api/products/{id}/update-stock/` | Performs atomic stock increments or decrements. |
 | `GET` | `/api/transactions/` | Retrieves a paginated transaction ledger. |
 
-### 🛡️ Race Condition Mitigation
+#### 🛡️ Race Condition Mitigation
 
 In high-concurrency inventory systems, multiple concurrent requests modifying the stock of the same product can lead to incorrect stock balances (race conditions). To guarantee absolute data correctness, the `/update-stock/` endpoint utilizes SQLAlchemy's `.with_for_update()` query modifier:
 
@@ -140,7 +96,7 @@ product = db.query(models.Product).filter(models.Product.id == id).with_for_upda
 
 This issues a row-level write lock (`SELECT ... FOR UPDATE` in SQL) on the targeted product row. Any concurrent transaction attempting to read or update this row is forced to block until the active transaction either commits or rolls back, preserving mathematical accuracy.
 
-## ⚖️ Technical Trade-offs
+### ⚖️ Technical Trade-offs
 
 **SQLite vs. PostgreSQL**
 
@@ -151,6 +107,8 @@ This issues a row-level write lock (`SELECT ... FOR UPDATE` in SQL) on the targe
 
 - **Choice:** Implemented optimistic, silent background data syncing (`silent = true` fetching state) on the frontend.
 - **Trade-off:** Rather than freezing the user interface with full-page loading spinners during everyday activities (like stock adjustments), the application performs silent, asynchronous API fetches to update the dashboard. This results in a faster, fluid, and desktop-like user experience, while keeping full-page loading states restricted only to the initial load.
+
+---
 
 ## 🚦 Getting Started (Local Setup Instructions)
 
@@ -212,6 +170,8 @@ npm run dev
 
 The React application will launch locally at **http://localhost:5173**.
 
+---
+
 ## 🔒 Input Validation Guardrails
 
 To protect the application's data integrity, defensive validation checks are enforced on both the client interface and the API server:
@@ -233,6 +193,8 @@ if (!isAdding && product.quantity - amount < 0) {
   return;
 }
 ```
+
+---
 
 ## 📈 Future Scaling Considerations (Production Readiness)
 
