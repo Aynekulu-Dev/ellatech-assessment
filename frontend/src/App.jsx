@@ -55,9 +55,36 @@ function App() {
   // --- Handle Form Submissions ---
   const handleUserSubmit = async (e) => {
     e.preventDefault();
+    
+    const trimmedName = userForm.full_name.trim();
+    const trimmedEmail = userForm.email.trim();
+    
+    // 1. የስም ፎርማት (ፊደላትና ባዶ ቦታ ብቻ - የአማርኛ ዩኒኮድ ጨምሮ)
+    const nameRegex = /^[a-zA-Z\s\u1200-\u137F]+$/;
+    if (!nameRegex.test(trimmedName)) {
+      triggerError("Full name must only contain letters and spaces!");
+      return;
+    }
+
+    // 2. ቢያንስ ሁለት ቃላት (ስም እና የአባት ስም) መኖራቸውን ማረጋገጥ
+    if (trimmedName.split(/\s+/).length < 2) {
+      triggerError("Please enter both your first name and last name.");
+      return;
+    }
+
+    // 3. የኢሜይል ፎርማት ማረጋገጫ
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      triggerError("Please enter a valid email address.");
+      return;
+    }
+
     setActionLoading(true);
     try {
-      await api.registerUser(userForm);
+      await api.registerUser({
+        full_name: trimmedName,
+        email: trimmedEmail
+      });
       triggerSuccess("User registered successfully!");
       setUserForm({ full_name: "", email: "" });
     } catch (err) {
@@ -69,12 +96,44 @@ function App() {
 
   const handleProductSubmit = async (e) => {
     e.preventDefault();
+
+    const trimmedSku = productForm.sku.trim().toUpperCase();
+    const trimmedName = productForm.name.trim();
+    const price = parseFloat(productForm.price);
+    const quantity = parseInt(productForm.initial_quantity, 10);
+
+    // 1. SKU ፎርማት (ፊደል፣ ቁጥር፣ ሰረዝ ብቻ)
+    const skuRegex = /^[A-Z0-9_-]+$/;
+    if (!skuRegex.test(trimmedSku)) {
+      triggerError("SKU must only contain letters, numbers, hyphens (-), or underscores (_).");
+      return;
+    }
+
+    // 2. የምርት ስም ርዝማኔ
+    if (trimmedName.length < 2) {
+      triggerError("Product name must be at least 2 characters long.");
+      return;
+    }
+
+    // 3. የዋጋ ማረጋገጫ (ከ 0 በላይ መሆን አለበት)
+    if (isNaN(price) || price <= 0) {
+      triggerError("Price must be a valid positive number greater than 0.");
+      return;
+    }
+
+    // 4. የብዛት ማረጋገጫ (ኔጋቲቭ መሆን አይችልም)
+    if (isNaN(quantity) || quantity < 0) {
+      triggerError("Initial quantity cannot be negative.");
+      return;
+    }
+
     setActionLoading(true);
     try {
       const payload = {
-        ...productForm,
-        price: parseFloat(productForm.price),
-        initial_quantity: parseInt(productForm.initial_quantity, 10),
+        sku: trimmedSku,
+        name: trimmedName,
+        price: price,
+        initial_quantity: quantity,
       };
       await api.registerProduct(payload);
       triggerSuccess("Product registered successfully!");
@@ -89,8 +148,23 @@ function App() {
 
   const handleStockUpdate = async (productId, isAdding) => {
     const amount = parseInt(stockUpdates[productId], 10);
+    
+    // 1. ግብዓት ቼክ ማድረጊያ
     if (!amount || amount <= 0) {
       triggerError("Please enter a valid positive number!");
+      return;
+    }
+
+    // የትኛውን ምርት እንደምናዘምን መፈለግ
+    const product = products.find((p) => p.id === productId);
+    if (!product) {
+      triggerError("Product not found.");
+      return;
+    }
+
+    // 2. ስቶክ ከዜሮ በታች እንዳይወርድ ፍሮንትኤንድ ላይ መከላከል
+    if (!isAdding && product.quantity - amount < 0) {
+      triggerError(`Cannot reduce stock below zero! Current stock is only ${product.quantity} units.`);
       return;
     }
 
